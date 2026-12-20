@@ -234,6 +234,10 @@ static int tv_call(Engine *e, Comp *c, const char *m, Value *args, int nargs)
         st->nframes = st->dec.nframes;
         st->frame_ms = (uint32_t)(rec(t, 0x7c) > 0 ? rec(t, 0x7c) : 100);
         t->finished = 0;
+        /* the first picture is due at once (tv_tick: frame 1 at t = 0); a loop restarted from
+         * TheEnd is drawn before the next tick, and without it the video vanishes for a frame */
+        if (st->nframes && bvf_next(&st->dec, NULL, NULL, err, sizeof err) == 1)
+            st->shown = 1;
         start_audio(e, st, t);
         /* the second argument is the soundtrack's volume: IDirectSoundBuffer::SetVolume
          * [code 0x10009730, vtable +0x3c], hundredths of dB. Play(i, -10000) is silent: the robot's
