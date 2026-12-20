@@ -1038,20 +1038,25 @@ static void comp_keys(Engine *e, uint32_t key)
 }
 
 /* Keys [code 0x40ed60 / 0x40f000]: OnKeyDown and the component pass on auto-repeat and at
- * release; the component that took the key gets the key up. */
+ * release; the component that took the key gets the key up.
+ * Port change (instant arrow controls): the four arrow keys (0x25..0x28) also go through on the
+ * first press, so a tap walks/turns and holding a key starts at once instead of after the
+ * system's repeat delay. Other keys keep the original's wait-for-repeat timing. */
 static void do_key(Engine *e, int down, uint32_t vk)
 {
     int32_t arg = (int32_t)vk;
+    int instant = vk >= 0x25 && vk <= 0x28;
     if (down) {
         e->key_taker = NULL;
-        if (e->held_key == vk) {
+        if (e->held_key == vk || instant) {
             page_event(e, EV_ONKEYDOWN, &arg, 1);
             if (!e->finished)
                 comp_keys(e, vk);
         }
         e->held_key = vk;
     } else {
-        if (e->held_key) {
+        /* instant arrow keys already went through on the press: no second dispatch at release */
+        if (e->held_key && !instant) {
             page_event(e, EV_ONKEYDOWN, &arg, 1);
             if (!e->finished)
                 comp_keys(e, vk);
@@ -1061,6 +1066,7 @@ static void do_key(Engine *e, int down, uint32_t vk)
         Comp *t = e->key_taker;
         if (t && !e->finished && t->ops && t->ops->key_up)
             t->ops->key_up(e, t, vk);
+        e->held_key = 0;
     }
 }
 

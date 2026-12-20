@@ -149,7 +149,11 @@ remembered key, so a typed letter's release fires no second `OnKeyDown`. The fro
 text input as CP1250 characters and adds the characters Windows makes for Backspace, Tab, Enter and
 Esc. Alt+Enter and F11 switch between the window and full screen (port addition; `--fullscreen`
 starts there): the 640×480 frame is scaled, letterboxed, and neither key nor its release reaches the
-page (only the Alt press itself does). How it is scaled is `--scale` or F10 (cycles; the key stays
+page (only the Alt press itself does). **Port change (instant arrow controls):** the original sends
+`OnKeyDown` and the component key pass only on auto-repeat and at release, so a tap does nothing and
+holding a key waits for the system's repeat delay; the port also sends them on the first press for
+the four arrow keys (VK 0x25–0x28), and the town acts on that press at once (components.md
+§VirtualRealityHolder). All other keys keep the original timing. How it is scaled is `--scale` or F10 (cycles; the key stays
 away from the page too), remembered in `scale.txt` in the user data folder: `pixelart` (default,
 `SDL_SCALEMODE_PIXELART`), `nearest`, `linear`, `integer` (nearest at the largest whole factor,
 wider border). Nearest by a factor that is not whole (1080/480 = 2.25) draws source pixels 2 or 3

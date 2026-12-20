@@ -95,6 +95,7 @@ typedef struct {
     int32_t drawing;          /* r+0x50 != 0 */
     uint32_t next;            /* +0x4c */
     int32_t moving, fwd, turning, right, speed;
+    int32_t key_turn;         /* port addition: arrow key holding the turn (0 left, 1 right, -1 none) */
     /* renderer */
     int32_t vl, vt, vr, vb, vw, vh, half_w, half_h;
     int32_t n, q1, q2, q3, vh20;
@@ -872,6 +873,7 @@ static void close_world(VrState *st) /* Close [0x100113b0] */
     st->open = -1;
     st->drawing = 0;
     st->moving = st->turning = 0;
+    st->key_turn = -1;
 }
 
 static void open_world(Engine *e, Comp *c, int32_t i) /* Open [0x100110d0] */
@@ -941,6 +943,14 @@ static void vr_draw(Engine *e, Comp *c, uint8_t *frame, int level) /* [0x1000f4a
         render(st, frame);
 }
 
+static void turn_step(VrState *st)
+{
+    st->angle += st->right ? st->speed : -st->speed;
+    if (st->angle < 0)
+        st->angle += st->n;
+    st->angle %= st->n;
+}
+
 static void vr_tick(Engine *e, Comp *c, uint32_t now) /* [0x1000f240] */
 {
     VrState *st = c->st;
@@ -951,12 +961,8 @@ static void vr_tick(Engine *e, Comp *c, uint32_t now) /* [0x1000f240] */
     for (int32_t i = 0; i < w->ndyn; i++)
         if (++w->dyn[i].frame >= w->dyn[i].nframes)
             w->dyn[i].frame = 0;
-    if (st->turning && st->drawing) {
-        st->angle += st->right ? st->speed : -st->speed;
-        if (st->angle < 0)
-            st->angle += st->n;
-        st->angle %= st->n;
-    }
+    if (st->turning && st->drawing)
+        turn_step(st);
     if (st->moving && st->drawing)
         step(e, c, st, st->fwd);
     if (st->hot_pending) {
@@ -999,7 +1005,8 @@ static int vr_mouse_move(Engine *e, Comp *c, int x, int y, int level)
     if (!active(st, level))
         return 0;
     if (!in_view(st, x, y)) {
-        stop_turn(e, c, st);
+        if (st->key_turn < 0 || !st->turning)
+            stop_turn(e, c, st);
         return 0;
     }
     int32_t z = st->vw / 8;
@@ -1021,9 +1028,14 @@ static int vr_mouse_move(Engine *e, Comp *c, int x, int y, int level)
         st->speed = 1;
     } else
         st->speed = 0;
-    if (st->speed == 0)
-        stop_turn(e, c, st);
-    else if (!st->turning) {
+    if (st->speed == 0) {
+        /* port addition: the middle of the view does not cancel a held arrow key's turn */
+        if (st->key_turn >= 0 && st->turning) {
+            st->right = st->key_turn;
+            st->speed = st->half_w / 10;
+        } else
+            stop_turn(e, c, st);
+    } else if (!st->turning) {
         st->turning = 1;
         fire1(e, c, "Rotate", st->right + 1);
     }
@@ -1089,16 +1101,39 @@ static void turn(Engine *e, Comp *c, VrState *st, int right) /* left, right [0x1
     }
 }
 
+/* Port change (instant arrow controls): a turning/walking arrow acts on the press itself (one
+ * turn step or walk step at once, then the 100 ms ticks); the original waited for the system's
+ * key repeat. vr_key_down also runs on repeats: an active move/turn ignores them. */
+static void key_turn(Engine *e, Comp *c, VrState *st, int right)
+{
+    if (!st->live || st->turning)
+        return;
+    turn(e, c, st, right);
+    if (st->turning) {
+        st->key_turn = right;
+        turn_step(st);
+    }
+}
+
+static void key_go(Engine *e, Comp *c, VrState *st, int fwd)
+{
+    if (!st->live || st->moving)
+        return;
+    go(e, c, st, fwd);
+    if (st->moving)
+        step(e, c, st, st->fwd);
+}
+
 static int vr_key_down(Engine *e, Comp *c, uint32_t key, int level) /* [0x10010bf0] */
 {
     VrState *st = c->st;
     if (st->open < 0 || !st->live || !st->w || level != st->w->depth)
         return 0;
     switch (key) {
-    case 0x25: turn(e, c, st, 0); return 1;
-    case 0x26: go(e, c, st, 1); return 1;
-    case 0x27: turn(e, c, st, 1); return 1;
-    case 0x28: go(e, c, st, 0); return 1;
+    case 0x25: key_turn(e, c, st, 0); return 1;
+    case 0x26: key_go(e, c, st, 1); return 1;
+    case 0x27: key_turn(e, c, st, 1); return 1;
+    case 0x28: key_go(e, c, st, 0); return 1;
     default: return 0;
     }
 }
@@ -1106,9 +1141,10 @@ static int vr_key_down(Engine *e, Comp *c, uint32_t key, int level) /* [0x10010b
 static void vr_key_up(Engine *e, Comp *c, uint32_t key) /* [0x10010cb0] */
 {
     VrState *st = c->st;
-    if (key == 0x25 || key == 0x27)
+    if (key == 0x25 || key == 0x27) {
+        st->key_turn = -1;
         stop_turn(e, c, st);
-    else if (key == 0x26 || key == 0x28)
+    } else if (key == 0x26 || key == 0x28)
         stop_move(e, c, st);
 }
 
@@ -1187,5 +1223,6 @@ int vr_create(Comp *c)
     c->ops = &vr_ops;
     st->wi = -1;
     st->open = -1;
+    st->key_turn = -1;
     return 0;
 }

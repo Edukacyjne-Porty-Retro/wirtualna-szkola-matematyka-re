@@ -635,8 +635,13 @@ y)`, `Move(direction)`, `Rotate(direction)` (0 stop; 1 forward / left; 2 back / 
   of the tick (the pages then close the world and open a task page).
 - Mouse in the view (depth +0x04, world enabled +0x54): the left and right eighths turn (outer to
   inner: half width / 4, / 20, 1 step per tick; `Rotate`), the middle stops turning; a left press
-  walks forward until the release (`Move(1)`, `Move(0)`). Keys (component pass, so on auto-repeat
-  and at release): ← / → turn at half width / 10, ↑ / ↓ walk forward / back, released → stop.
+  walks forward until the release (`Move(1)`, `Move(0)`). Keys (component pass): ← / → turn at
+  half width / 10, ↑ / ↓ walk forward / back, released → stop. **Port change (instant arrow
+  controls):** the arrow keys act on the first press too — one turn/walk step at once, then the
+  100 ms ticks — instead of waiting for the system's key repeat (the original's behavior, kept for
+  other keys: engine.md §Input). A held arrow key keeps turning through mouse moves in the middle
+  or outside the view (a turn zone still takes over the speed and direction; the middle restores
+  the key's after).
   A right press in the view [0x10010a70] walks back until the release [0x10010af0] (`Move(2)`,
   `Move(0)`). Port fixed 2026-12-20: until then the right button never reached components.
 - `MoveToPosition(x, y, d)`: centre of cell (x, y), angle ⌊N · (1/360) · d⌋ (the pages place the
