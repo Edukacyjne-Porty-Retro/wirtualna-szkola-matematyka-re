@@ -25,7 +25,8 @@ Vtable offsets as called by the view (component object + 0x10c):
 | +0x50 | double click |
 | +0x54 | mouse move(point, level, &handled) — hover |
 | +0x58 | mouse leave(flag) — the hover moved to another component |
-| +0x60 | right button up |
+| +0x5c | right button down(point, level, &handled) |
+| +0x60 | right button up(point) — to the component that took the last button down, left or right |
 | +0x64 / +0x68 | key down / key up |
 | +0x74 | tick(now): called from the main loop after every round of messages (`GetTickCount`) |
 
@@ -166,7 +167,9 @@ invisible and never hit by sprites.
   **`MouseMoveIn(id)`**; leave [0x10003e30] → **`MouseMoveOut(id)`**.
 - Button down [0x100035c0]: edges included, enabled → **`LeftButtonClickOn(id)`**; button up
   [0x10003720] → **`LeftButtonClickOnUp(id)`**; double click [0x10003e70] → `DBLClickOn(id)`.
-  `RightButtonClickOn` and `DBLClickOn` are not used by any script.
+  Right button down [0x10003760] → `RightButtonClickOn(id)` (same test as the left one; the right
+  button up [0x10003a10] only serves the editor). `RightButtonClickOn` and `DBLClickOn` are not
+  used by any script.
 - `EnableHotSpot(id)`, `DisableHotSpot(id)`, `MoveTo(id, x, y)` (keeps the size),
   `PointInHotSpot(id, x, y, &r)` (`PtInRect`; only ever sets r to 1; ignores "enabled").
 
@@ -535,8 +538,9 @@ each: 1064 × 399 image, view (32, 55)–(608, 435), curved, three looping opaqu
   `MoveTop/Bottom` (not at the limit) and `HorMoveEnd`/`VertMoveEnd` when leaving. A press at the
   panorama's depth is always taken while enabled; inside the view: `ClickOnPanorama`, then the
   sprite under it from the last (`ClickOnSprite`), else zoom in around the point (`ZoomIn`) until
-  the release (`ZoomEnd`). The view never gets a right button down (WM_RBUTTONDOWN has no
-  handler), so zooming out is by key only. Keys at the depth (always taken): arrows set speed 4,
+  the release (`ZoomEnd`). A right press [0x10003d21] at the panorama's depth is always taken while
+  enabled; inside the view of a zoomable panorama (mode not 2) it zooms out around the point
+  (`ZoomOut`, speed +0.02, no editor check) until the right release [0x10003d65] (`ZoomEnd`). Keys at the depth (always taken): arrows set speed 4,
   `Q`/`q` zoom in, `W`/`w` zoom out; the key up stops them.
 - **Deviation:** the original steps the motion once per pass of its busy message loop (about every
   millisecond under Wine, machine-dependent); the port steps it every 30 ms.
@@ -633,7 +637,8 @@ y)`, `Move(direction)`, `Rotate(direction)` (0 stop; 1 forward / left; 2 back / 
   inner: half width / 4, / 20, 1 step per tick; `Rotate`), the middle stops turning; a left press
   walks forward until the release (`Move(1)`, `Move(0)`). Keys (component pass, so on auto-repeat
   and at release): ← / → turn at half width / 10, ↑ / ↓ walk forward / back, released → stop.
-  The player passes no right button to components, so the right-button walk back is unused.
+  A right press in the view [0x10010a70] walks back until the release [0x10010af0] (`Move(2)`,
+  `Move(0)`). Port fixed 2026-12-20: until then the right button never reached components.
 - `MoveToPosition(x, y, d)`: centre of cell (x, y), angle ⌊N · (1/360) · d⌋ (the pages place the
   viewer at a stop this way when they open). Activation closes the world; `Close` stops drawing.
 - Not ported (unused on the disc): the world map (`ShowWorldMap`, initially hidden on all pages),

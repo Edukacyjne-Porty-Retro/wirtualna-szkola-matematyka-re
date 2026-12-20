@@ -309,7 +309,7 @@ static void tx_free(Comp *c)
 }
 
 const CompOps text_ops = {tx_activate, tx_depth_range, tx_draw, tx_tick, tx_mouse_move, tx_mouse_leave, tx_button_down,
-                          tx_button_up, NULL, tx_hit_rect, tx_call, tx_free, NULL, NULL};
+                          tx_button_up, NULL, tx_hit_rect, tx_call, tx_free, NULL, NULL, NULL, NULL};
 
 int text_create(Engine *e, Comp *c)
 {

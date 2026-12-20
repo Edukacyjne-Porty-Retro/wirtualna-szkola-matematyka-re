@@ -591,6 +591,42 @@ static void pn_button_up(Engine *e, Comp *c, int x, int y) /* [0x100019b1] */
     }
 }
 
+/* Right button down [0x10003d21]: taken at the panorama's depth while enabled; inside the view of
+ * a zoomable panorama (mode not 2) it zooms out around the point until the release
+ * [0x10001a05]. */
+static int pn_rbutton_down(Engine *e, Comp *c, int x, int y, int level)
+{
+    PanoState *st = c->st;
+    Pano *p = cur(st);
+    if (!st->enabled || !p || p->depth != level)
+        return 0;
+    if (st->table && in_view(st, x, y) && p->zoomable && p->mode != 2) {
+        st->zstate = -1;
+        st->zspeed = 0.02f;
+        st->ax = (float)(st->vx + x);
+        st->ay = (float)(st->vy + st->vh - y);
+        st->aix = (float)((double)st->ax * st->zoom + st->hpos);
+        st->aiy = (float)((double)st->ay * st->zoom + st->vpos);
+        st->tgt_h = st->tgt_v = 0.0f;
+        fire1(e, c, "ZoomOut", st->cur);
+    }
+    return 1;
+}
+
+static void pn_rbutton_up(Engine *e, Comp *c, int x, int y) /* [0x10003d65] -> 0x10001ac7 */
+{
+    (void)x, (void)y;
+    PanoState *st = c->st;
+    Pano *p = cur(st);
+    if (!st->enabled || !p || !st->table || p->mode == 2)
+        return;
+    st->zspeed = 0.0f;
+    st->ay = st->ax = 0.0f;
+    if (st->zstate)
+        engine_fire(e, c, "ZoomEnd", NULL, 0);
+    st->zstate = 0;
+}
+
 static void h_end(Engine *e, Comp *c)
 {
     engine_fire(e, c, "HorMoveEnd", NULL, 0);
@@ -910,7 +946,7 @@ static void pn_free(Comp *c)
 
 const CompOps panorama_ops = {pn_activate,    pn_depth_range, pn_draw,     pn_tick,     pn_mouse_move, pn_mouse_leave,
                               pn_button_down, pn_button_up,   NULL,        pn_hit_rect, pn_call,       pn_free,
-                              pn_key_down,    pn_key_up};
+                              pn_key_down,    pn_key_up,      pn_rbutton_down, pn_rbutton_up};
 
 int panorama_create(Comp *c)
 {

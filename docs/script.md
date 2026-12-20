@@ -254,7 +254,7 @@ and goes through the call path of §5d (so it does nothing while the stop flag i
 | `OnKeyUp(UINT nChar)` | 0x410b50 | virtual-key code (`UINT`) | `WM_KEYUP` |
 | `OnLButtonDown(int x, int y)` | 0x410d00 | page coordinates (`int`) | `WM_LBUTTONDOWN` 0x40d8b0 |
 | `OnLButtonUp(int x, int y)` | 0x410f00 | page coordinates | `WM_LBUTTONUP` 0x40da50 |
-| `OnRButtonDown` | 0x411100 | – | **never called** (no `WM_RBUTTONDOWN` entry in the view's message map; unused on the disc) |
+| `OnRButtonDown(int x, int y)` | 0x411100 | page coordinates | `WM_RBUTTONDOWN` 0x40bf30 (unused on the disc) |
 | `OnRButtonUp(int x, int y)` | 0x411300 | page coordinates | `WM_RBUTTONUP` 0x40df10 |
 | `OnMouseMoveStart()` | 0x410900 | – | `WM_MOUSEMOVE` 0x40db40 |
 | `OnMouseMoveStop()` | 0x410930 | – | main message loop (idle) |

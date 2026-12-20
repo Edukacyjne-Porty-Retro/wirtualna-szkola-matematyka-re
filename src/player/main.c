@@ -844,8 +844,8 @@ SDL_AppResult SDL_AppEvent(void *state, SDL_Event *ev)
         int kind = -1;
         if (ev->button.button == SDL_BUTTON_LEFT)
             kind = down ? (ev->button.clicks == 2 ? EM_LDBLCLK : EM_LDOWN) : EM_LUP;
-        else if (ev->button.button == SDL_BUTTON_RIGHT)
-            kind = down ? EM_RDOWN : EM_RUP;
+        else if (ev->button.button == SDL_BUTTON_RIGHT) /* WM_RBUTTONDBLCLK: no handler */
+            kind = down ? (ev->button.clicks == 2 ? -1 : EM_RDOWN) : EM_RUP;
         if (kind >= 0)
             engine_mouse(a->eng, kind, x, y, now);
         break;

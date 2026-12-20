@@ -216,7 +216,7 @@ static void bm_free(Comp *c)
 
 const CompOps bitmap_ops = {bm_activate,    bm_depth_range, bm_draw,      NULL, bm_mouse_move, bm_mouse_leave,
                             bm_button_down, bm_button_up,   NULL,         NULL, bm_call,       bm_free,
-                            NULL,           NULL};
+                            NULL,           NULL, NULL, NULL};
 
 int bitmap_create(Comp *c)
 {

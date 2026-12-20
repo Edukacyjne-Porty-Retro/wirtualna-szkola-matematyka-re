@@ -139,9 +139,11 @@ the 640×480 top-left of the desktop, no window frame. This matches the `PAGE1` 
 - A negative array index is not checked anywhere; the original then uses memory before the element
   table or the table itself as the object (undefined; the port reports an error).
 - Events (script.md §5e): view message map at 0x4337f8 (`WM_TIMER` 0x40ccc0, buttons 0x40d8b0 /
-  0x40da50 / 0x40df10, double click 0x40d610, mouse move 0x40db40, keys 0x40ed60 / 0x40f000,
+  0x40da50 / 0x40bf30 / 0x40df10, double click 0x40d610, mouse move 0x40db40, keys 0x40ed60 / 0x40f000,
   `WM_CHAR` 0x40eec0); page-event wrappers 0x410890…0x411300 (+ `OnMouseMoveStart` 0x410900, missed by
-  auto-analysis); component event sink 0x42a850 with 50 stubs. `OnRButtonDown` is never dispatched.
+  auto-analysis); component event sink 0x42a850 with 50 stubs. `WM_RBUTTONDOWN` 0x40bf30 (message-map entry at 0x4337e8; missed until 2026-12-20) calls
+  `OnRButtonDown(x, y)` and offers the press to the components (+0x5c); `WM_RBUTTONUP` sends
+  +0x60 to the one that took the last press, left or right (the view's +0xa4 is shared).
   `OnKeyDown` fires on auto-repeat and at key release, not on the first press.
 - Groups (script.md §6): `LoadGroup` 0x412750 skips a group whose `CFile::GetFileName` equals the
   argument (case-sensitive), else reloads via 0x408710 and re-runs the precompiler 0x425fd0; the

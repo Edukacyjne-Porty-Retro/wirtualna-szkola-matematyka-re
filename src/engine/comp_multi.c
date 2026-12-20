@@ -205,7 +205,7 @@ static void mb_free(Comp *c)
 
 const CompOps multi_ops = {mb_activate,    mb_depth_range, mb_draw,     NULL,    mb_mouse_move, mb_mouse_leave,
                            mb_button_down, mb_button_up,   NULL,        mb_hit_rect, mb_call,   mb_free,
-                           NULL,           NULL};
+                           NULL,           NULL, NULL, NULL};
 
 int multi_create(Comp *c)
 {

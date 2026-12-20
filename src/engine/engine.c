@@ -991,11 +991,23 @@ static void do_mouse(Engine *e, int kind, int x, int y)
             e->pressed->ops->button_up(e, e->pressed, x, y);
         e->pressed = NULL;
         break;
-    case EM_RUP:
+    case EM_RDOWN: /* [code 0x40bf30]: the page's OnRButtonDown, then the components (+0x5c),
+                    * only for a point within the page's extent (edges included) */
+        e->pressed = NULL;
+        if (x < 0 || y < 0 || x > W || y > H)
+            break;
+        if (inside)
+            page_event(e, EV_ONRBUTTONDOWN, xy, 2);
+        if (e->loaded && !e->finished)
+            e->pressed = route(e, x, y, 3);
+        break;
+    case EM_RUP: /* [code 0x40df10]: to the component that took the last press (left or right) */
         if (inside)
             page_event(e, EV_ONRBUTTONUP, xy, 2);
+        if (e->pressed && e->pressed->ops && e->pressed->ops->rbutton_up && !e->finished)
+            e->pressed->ops->rbutton_up(e, e->pressed, x, y);
         break;
-    default: /* WM_RBUTTONDOWN has no handler; a double click goes to the components only */
+    default: /* a double click goes to the components only */
         break;
     }
 }
@@ -1239,7 +1251,8 @@ static void tick_comps(Engine *e)
 
 /* Hover and click routing [code 0x40dd29, 0x40d8b0]: from the highest level down, page
  * components before the group's; the first component that takes the point wins. */
-/* click: 0 hover (+0x54), 1 button down (+0x48), 2 double click (+0x50) */
+/* click: 0 hover (+0x54), 1 button down (+0x48), 2 double click (+0x50), 3 right button down
+ * (+0x5c) */
 static Comp *route(Engine *e, int x, int y, int click)
 {
     e->route_x = x;
@@ -1254,10 +1267,11 @@ static Comp *route(Engine *e, int x, int y, int click)
                 Comp *c = &lists[g][i];
                 if (!c->ops)
                     continue;
-                if (click == 1)
+                if (click == 1 || click == 3)
                     x = e->route_x; /* a component before may have written into the point */
                 int took = click == 1   ? c->ops->button_down && c->ops->button_down(e, c, x, y, level)
                            : click == 2 ? c->ops->dblclk && c->ops->dblclk(e, c, x, y, level)
+                           : click == 3 ? c->ops->rbutton_down && c->ops->rbutton_down(e, c, x, y, level)
                                         : c->ops->mouse_move && c->ops->mouse_move(e, c, x, y, level);
                 if (took)
                     return c;

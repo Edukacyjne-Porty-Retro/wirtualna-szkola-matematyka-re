@@ -126,6 +126,24 @@ static void hs_button_up(Engine *e, Comp *c, int x, int y) /* [code 0x10003720] 
     }
 }
 
+/* Right button down [code 0x10003760]: as the left one, RightButtonClickOn(id); the right button
+ * up [0x10003a10] only ends the editor's new hotspot. */
+static int hs_rbutton_down(Engine *e, Comp *c, int x, int y, int level)
+{
+    HotState *st = c->st;
+    if (!st->active)
+        return 0;
+    for (int i = st->n - 1; i >= 0; i--) {
+        const Spot *s = &st->s[i];
+        if (s->depth != level || !inside_incl(s->r, x, y) || !s->enabled)
+            continue;
+        int32_t id = s->id;
+        engine_fire(e, c, "RightButtonClickOn", &id, 1);
+        return 1;
+    }
+    return 0;
+}
+
 static int hs_dblclk(Engine *e, Comp *c, int x, int y, int level) /* [code 0x10003e70] */
 {
     HotState *st = c->st;
@@ -197,7 +215,8 @@ static void hs_free(Comp *c)
 }
 
 const CompOps hotspot_ops = {hs_activate, hs_depth_range, NULL,         NULL,       hs_mouse_move, hs_mouse_leave,
-                             hs_button_down, hs_button_up, hs_dblclk, hs_hit_rect, hs_call,       hs_free, NULL, NULL};
+                             hs_button_down, hs_button_up, hs_dblclk, hs_hit_rect, hs_call,       hs_free, NULL, NULL,
+                             hs_rbutton_down, NULL};
 
 int hotspot_create(Comp *c)
 {

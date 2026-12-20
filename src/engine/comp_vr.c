@@ -1050,6 +1050,26 @@ static void vr_button_up(Engine *e, Comp *c, int x, int y) /* [0x10010bb0] */
         stop_move(e, c, st);
 }
 
+static int vr_rbutton_down(Engine *e, Comp *c, int x, int y, int level) /* [0x10010a70] */
+{
+    VrState *st = c->st;
+    if (!active(st, level) || !in_view(st, x, y))
+        return 0;
+    st->fwd = 0;
+    fire1(e, c, "Move", 2);
+    st->moving = 1;
+    return 1;
+}
+
+static void vr_rbutton_up(Engine *e, Comp *c, int x, int y) /* [0x10010af0] */
+{
+    (void)x;
+    (void)y;
+    VrState *st = c->st;
+    if (st->live && st->w && st->w->enabled)
+        stop_move(e, c, st);
+}
+
 static void go(Engine *e, Comp *c, VrState *st, int fwd) /* Go, Back [0x10011410, 0x10011450] */
 {
     if (st->live && !st->moving) {
@@ -1156,7 +1176,7 @@ static void vr_free(Comp *c)
 
 const CompOps vr_ops = {vr_activate,    vr_depth_range, vr_draw, vr_tick,     vr_mouse_move, NULL,
                         vr_button_down, vr_button_up,   NULL,    vr_hit_rect, vr_call,       vr_free,
-                        vr_key_down,    vr_key_up};
+                        vr_key_down,    vr_key_up,      vr_rbutton_down, vr_rbutton_up};
 
 int vr_create(Comp *c)
 {

@@ -424,7 +424,7 @@ static void tv_mouse_leave(Engine *e, Comp *c)
 
 const CompOps tvideo_ops = {tv_activate,    tv_depth_range, tv_draw, tv_tick, tv_mouse_move, tv_mouse_leave,
                             tv_button_down, tv_button_up,   NULL,    NULL,    tv_call,       tv_free,
-                            NULL,           NULL};
+                            NULL,           NULL, NULL, NULL};
 
 int tvideo_create(Comp *c)
 {

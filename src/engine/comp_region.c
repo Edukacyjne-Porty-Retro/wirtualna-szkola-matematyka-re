@@ -416,7 +416,7 @@ static void rg_free(Comp *c)
 
 const CompOps region_ops = {rg_activate,    rg_depth_range, rg_draw, NULL,    rg_mouse_move, rg_mouse_leave,
                             rg_button_down, rg_button_up,   NULL,    NULL,    rg_call,       rg_free,
-                            NULL,           NULL};
+                            NULL,           NULL, NULL, NULL};
 
 int region_create(Comp *c)
 {

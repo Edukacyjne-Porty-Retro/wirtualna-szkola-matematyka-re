@@ -21,7 +21,7 @@ typedef struct Comp Comp;
 
 /* Host interface, in the order of the components' vtable [WSMatem.exe: +0x20 depth range,
  * +0x24 draw, +0x3c activate, +0x48 button down, +0x4c button up, +0x54 mouse move, +0x58 mouse
- * leave, +0x74 tick]. Any member may be NULL. */
+ * leave, +0x5c / +0x60 right button down / up, +0x74 tick]. Any member may be NULL. */
 typedef struct {
     void (*activate)(Engine *e, Comp *c);
     void (*depth_range)(const Comp *c, int *lo, int *hi); /* -1, -1 if nothing to draw */
@@ -41,6 +41,10 @@ typedef struct {
      * 1 = handled. +0x68 key up, to the component that handled the key down. */
     int (*key_down)(Engine *e, Comp *c, uint32_t key, int level);
     void (*key_up)(Engine *e, Comp *c, uint32_t key);
+    /* +0x5c right button down(point, level, &handled); 1 = handled. +0x60 right button up, to
+     * the component that took the last button down (left or right). */
+    int (*rbutton_down)(Engine *e, Comp *c, int x, int y, int level);
+    void (*rbutton_up)(Engine *e, Comp *c, int x, int y);
 } CompOps;
 
 struct Comp {

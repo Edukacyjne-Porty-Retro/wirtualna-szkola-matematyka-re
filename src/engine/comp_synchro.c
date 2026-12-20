@@ -651,7 +651,7 @@ static void sy_free(Comp *c)
 
 const CompOps synchro_ops = {sy_activate,    sy_depth_range, sy_draw,     sy_tick,     sy_mouse_move, sy_mouse_leave,
                              sy_button_down, sy_button_up,   NULL,        sy_hit_rect, sy_call,       sy_free,
-                             NULL,           NULL};
+                             NULL,           NULL, NULL, NULL};
 
 int synchro_create(Engine *e, Comp *c)
 {
