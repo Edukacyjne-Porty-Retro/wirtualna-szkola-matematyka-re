@@ -51,6 +51,13 @@ open page data file" and quit), run the precompiler (with the loaded group's com
 survive page changes), activate the components (vtable +0x3c), run `OnOpenPage`, mark the page
 loaded.
 
+**Port change (faces of 14_1_2, issue 2):** on the first two pages of this stop the original's
+script ignores the faces of the tasks after the page's own, solved or not (`if( (spriteID>=3) &&
+(spriteID<=5) ) return;` in `Group.Sprite_Holder.MouseMoveIn` and `MouseClickOnDown`; `>=4` on
+14_1_2_2), so a player who comes back has to solve them again; seen under Wine 2026-12-28. No other
+stop does this, and the port lets every face work here too: `unlock_faces` (engine.c) changes the
+`5` to `0` in the loaded script. The disc data and the tools' dumps keep the original text.
+
 ## Closing the program **[code 0x4091e0]**
 
 `CMainDoc::OnCloseDocument` runs however the program closes: the window closed, or the script's

@@ -529,6 +529,24 @@ static int load_group(Engine *e, const char *name, char *err, size_t errlen)
     return 1;
 }
 
+/* Port change (docs/engine.md §Page change): the first two pages of the stop 14_1_2 ignore the
+ * faces of the tasks after their own, solved or not (`if( (spriteID>=3) && (spriteID<=5) ) return;`
+ * in Group.Sprite_Holder.MouseMoveIn and MouseClickOnDown; >=4 on the second page); no other stop
+ * does. The upper bound becomes 0, so the test never holds; the script keeps its length, and every
+ * offset into it stays valid. */
+static void unlock_faces(const char *name, uint8_t *script, size_t len)
+{
+    const char *guard = ieq(name, "14_1_2_1.bdf")   ? "(spriteID>=3) && (spriteID<=5)"
+                        : ieq(name, "14_1_2_2.bdf") ? "(spriteID>=4) && (spriteID<=5)"
+                                                    : NULL;
+    if (!guard)
+        return;
+    size_t n = strlen(guard);
+    for (size_t i = 0; i + n <= len; i++)
+        if (memcmp(script + i, guard, n) == 0)
+            script[i + n - 2] = '0';
+}
+
 /* Page change [code 0x407c10] (also the first page). */
 static void open_page(Engine *e, const char *name)
 {
@@ -549,6 +567,7 @@ static void open_page(Engine *e, const char *name)
         fail(e, "Can't open page data file: %s (%s)", name, err);
         return;
     }
+    unlock_faces(name, data + (pg.script - data), pg.script_len); /* the script lies in data */
     if (comptable_build(&pg, &ct) != 0) {
         bdf_free(&pg);
         free(data);
